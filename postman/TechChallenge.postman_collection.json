@@ -1,0 +1,306 @@
+{
+  "info": {
+    "_postman_id": "52fb6a1d-a0e4-4c55-8a09-6e61b72fc001",
+    "name": "Tech Challenge - Fase 1",
+    "description": "Cenários da API de usuários e autenticação JWT. Execute a coleção na ordem apresentada.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "usuarioId", "value": "" },
+    { "key": "token", "value": "" },
+    { "key": "emailTeste", "value": "" },
+    { "key": "loginTeste", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "01 - Cadastrar cliente válido",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const sufixo = `${Date.now()}-${Math.floor(Math.random() * 10000)}`;",
+              "pm.collectionVariables.set('emailTeste', `cliente.${sufixo}@email.com`);",
+              "pm.collectionVariables.set('loginTeste', `cliente.${sufixo}`);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "const corpo = pm.response.json();",
+              "pm.test('ID Long sequencial retornado', () => pm.expect(corpo.id).to.be.a('number').and.above(0));",
+              "pm.test('Senha não é exposta', () => pm.expect(corpo).not.to.have.property('senha'));",
+              "pm.collectionVariables.set('usuarioId', corpo.id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "auth": { "type": "noauth" },
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nome\": \"Maria Silva\",\n  \"email\": \"{{emailTeste}}\",\n  \"login\": \"{{loginTeste}}\",\n  \"senha\": \"Senha@123\",\n  \"tipoUsuario\": \"CLIENTE\",\n  \"endereco\": {\n    \"rua\": \"Avenida Paulista\",\n    \"numero\": \"1000\",\n    \"complemento\": \"Apto 42\",\n    \"bairro\": \"Bela Vista\",\n    \"cidade\": \"São Paulo\",\n    \"estado\": \"SP\",\n    \"cep\": \"01310-100\"\n  }\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/usuarios"
+      }
+    },
+    {
+      "name": "02 - Rejeitar e-mail duplicado",
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": [
+            "pm.test('Status 409', () => pm.response.to.have.status(409));",
+            "pm.test('Resposta Problem Details', () => pm.expect(pm.response.json().title).to.eql('Conflito de dados'));"
+          ]
+        }
+      }],
+      "request": {
+        "method": "POST",
+        "auth": { "type": "noauth" },
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nome\": \"Outra Pessoa\",\n  \"email\": \"{{emailTeste}}\",\n  \"login\": \"outro.{{$timestamp}}\",\n  \"senha\": \"Senha@123\",\n  \"tipoUsuario\": \"CLIENTE\",\n  \"endereco\": {\n    \"rua\": \"Rua A\",\n    \"numero\": \"1\",\n    \"bairro\": \"Centro\",\n    \"cidade\": \"São Paulo\",\n    \"estado\": \"SP\",\n    \"cep\": \"01001-000\"\n  }\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/usuarios"
+      }
+    },
+    {
+      "name": "03 - Rejeitar campos inválidos",
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": [
+            "pm.test('Status 400', () => pm.response.to.have.status(400));",
+            "pm.test('Erros por campo', () => pm.expect(pm.response.json().errors).to.be.an('object'));"
+          ]
+        }
+      }],
+      "request": {
+        "method": "POST",
+        "auth": { "type": "noauth" },
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"nome\": \"\",\n  \"email\": \"email-invalido\"\n}" },
+        "url": "{{baseUrl}}/api/v1/usuarios"
+      }
+    },
+    {
+      "name": "04 - Cadastrar dono de restaurante",
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": [
+            "pm.test('Status 201', () => pm.response.to.have.status(201));",
+            "pm.test('Tipo correto', () => pm.expect(pm.response.json().tipoUsuario).to.eql('DONO_RESTAURANTE'));"
+          ]
+        }
+      }],
+      "request": {
+        "method": "POST",
+        "auth": { "type": "noauth" },
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nome\": \"João Restaurante\",\n  \"email\": \"dono.{{$guid}}@email.com\",\n  \"login\": \"dono.{{$guid}}\",\n  \"senha\": \"Senha@123\",\n  \"tipoUsuario\": \"DONO_RESTAURANTE\",\n  \"endereco\": {\n    \"rua\": \"Rua do Restaurante\",\n    \"numero\": \"10\",\n    \"bairro\": \"Centro\",\n    \"cidade\": \"São Paulo\",\n    \"estado\": \"SP\",\n    \"cep\": \"01001-000\"\n  }\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/usuarios"
+      }
+    },
+    {
+      "name": "05 - Rejeitar login inválido",
+      "event": [{
+        "listen": "test",
+        "script": { "type": "text/javascript", "exec": ["pm.test('Status 401', () => pm.response.to.have.status(401));"] }
+      }],
+      "request": {
+        "method": "POST",
+        "auth": { "type": "noauth" },
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"login\": \"{{loginTeste}}\",\n  \"senha\": \"SenhaIncorreta@123\"\n}" },
+        "url": "{{baseUrl}}/api/v1/autenticacoes/login"
+      }
+    },
+    {
+      "name": "06 - Rejeitar rota protegida sem JWT",
+      "event": [{
+        "listen": "test",
+        "script": { "type": "text/javascript", "exec": ["pm.test('Status 401', () => pm.response.to.have.status(401));"] }
+      }],
+      "request": {
+        "method": "GET",
+        "auth": { "type": "noauth" },
+        "url": "{{baseUrl}}/api/v1/usuarios/{{usuarioId}}"
+      }
+    },
+    {
+      "name": "07 - Autenticar e capturar JWT",
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "const corpo = pm.response.json();",
+            "pm.test('Token Bearer retornado', () => { pm.expect(corpo.tipoToken).to.eql('Bearer'); pm.expect(corpo.tokenAcesso).to.be.a('string').and.not.empty; });",
+            "pm.collectionVariables.set('token', corpo.tokenAcesso);"
+          ]
+        }
+      }],
+      "request": {
+        "method": "POST",
+        "auth": { "type": "noauth" },
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"login\": \"{{loginTeste}}\",\n  \"senha\": \"Senha@123\"\n}" },
+        "url": "{{baseUrl}}/api/v1/autenticacoes/login"
+      }
+    },
+    {
+      "name": "08 - Buscar usuários pelo nome",
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Retorna uma lista', () => pm.expect(pm.response.json()).to.be.an('array').and.not.empty);"
+          ]
+        }
+      }],
+      "request": {
+        "method": "GET",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+        "url": "{{baseUrl}}/api/v1/usuarios?nome=Maria"
+      }
+    },
+    {
+      "name": "09 - Consultar usuário pelo ID",
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('ID correto', () => pm.expect(Number(pm.response.json().id)).to.eql(Number(pm.collectionVariables.get('usuarioId'))));"
+          ]
+        }
+      }],
+      "request": {
+        "method": "GET",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+        "url": "{{baseUrl}}/api/v1/usuarios/{{usuarioId}}"
+      }
+    },
+    {
+      "name": "10 - Atualizar dados do usuário",
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Nome atualizado', () => pm.expect(pm.response.json().nome).to.eql('Maria Souza'));"
+          ]
+        }
+      }],
+      "request": {
+        "method": "PUT",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nome\": \"Maria Souza\",\n  \"email\": \"{{emailTeste}}\",\n  \"login\": \"{{loginTeste}}\",\n  \"tipoUsuario\": \"CLIENTE\",\n  \"endereco\": {\n    \"rua\": \"Avenida Paulista\",\n    \"numero\": \"2000\",\n    \"complemento\": \"Apto 10\",\n    \"bairro\": \"Bela Vista\",\n    \"cidade\": \"São Paulo\",\n    \"estado\": \"SP\",\n    \"cep\": \"01310-100\"\n  }\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/usuarios/{{usuarioId}}"
+      }
+    },
+    {
+      "name": "11 - Rejeitar atualização de usuário inexistente",
+      "event": [{
+        "listen": "test",
+        "script": { "type": "text/javascript", "exec": ["pm.test('Status 404', () => pm.response.to.have.status(404));"] }
+      }],
+      "request": {
+        "method": "PUT",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nome\": \"Inexistente\",\n  \"email\": \"inexistente@email.com\",\n  \"login\": \"inexistente\",\n  \"tipoUsuario\": \"CLIENTE\",\n  \"endereco\": {\n    \"rua\": \"Rua A\",\n    \"numero\": \"1\",\n    \"bairro\": \"Centro\",\n    \"cidade\": \"São Paulo\",\n    \"estado\": \"SP\",\n    \"cep\": \"01001-000\"\n  }\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/usuarios/999999999"
+      }
+    },
+    {
+      "name": "12 - Rejeitar troca com senha atual incorreta",
+      "event": [{
+        "listen": "test",
+        "script": { "type": "text/javascript", "exec": ["pm.test('Status 401', () => pm.response.to.have.status(401));"] }
+      }],
+      "request": {
+        "method": "PATCH",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"senhaAtual\": \"SenhaIncorreta@123\",\n  \"novaSenha\": \"NovaSenha@456\"\n}" },
+        "url": "{{baseUrl}}/api/v1/usuarios/{{usuarioId}}/senha"
+      }
+    },
+    {
+      "name": "13 - Alterar senha",
+      "event": [{
+        "listen": "test",
+        "script": { "type": "text/javascript", "exec": ["pm.test('Status 204', () => pm.response.to.have.status(204));"] }
+      }],
+      "request": {
+        "method": "PATCH",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"senhaAtual\": \"Senha@123\",\n  \"novaSenha\": \"NovaSenha@456\"\n}" },
+        "url": "{{baseUrl}}/api/v1/usuarios/{{usuarioId}}/senha"
+      }
+    },
+    {
+      "name": "14 - Autenticar com a nova senha",
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.collectionVariables.set('token', pm.response.json().tokenAcesso);"
+          ]
+        }
+      }],
+      "request": {
+        "method": "POST",
+        "auth": { "type": "noauth" },
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"login\": \"{{loginTeste}}\",\n  \"senha\": \"NovaSenha@456\"\n}" },
+        "url": "{{baseUrl}}/api/v1/autenticacoes/login"
+      }
+    },
+    {
+      "name": "15 - Excluir usuário",
+      "event": [{
+        "listen": "test",
+        "script": { "type": "text/javascript", "exec": ["pm.test('Status 204', () => pm.response.to.have.status(204));"] }
+      }],
+      "request": {
+        "method": "DELETE",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+        "url": "{{baseUrl}}/api/v1/usuarios/{{usuarioId}}"
+      }
+    }
+  ]
+}

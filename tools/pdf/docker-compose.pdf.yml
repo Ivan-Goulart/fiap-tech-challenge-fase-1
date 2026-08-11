@@ -1,0 +1,7 @@
+services:
+  pdf:
+    build:
+      context: .
+    working_dir: /workspace
+    volumes:
+      - ../..:/workspace
